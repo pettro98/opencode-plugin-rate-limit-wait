@@ -43,8 +43,15 @@ Also, specifying any of the next strings in "plugins" array should work:
 {
   "$schema": "https://opencode.ai/config.json",
   "plugin": [
+    "pettro98/opencode-plugin-rate-limit-wait",
     "github:pettro98/opencode-plugin-rate-limit-wait",
-
+    "git://github.com/pettro98/opencode-plugin-rate-limit-wait",
+    "git://github.com/pettro98/opencode-plugin-rate-limit-wait.git",
+    "git+ssh://github.com:pettro98/opencode-plugin-rate-limit-wait",
+    "git+ssh://github.com:pettro98/opencode-plugin-rate-limit-wait.git",
+    "https://github.com/pettro98/opencode-plugin-rate-limit-wait",
+    "https://github.com/pettro98/opencode-plugin-rate-limit-wait.git",
+    // ... or any other ways that `npm install` accepts as a package specification
   ]
 }
 ```
