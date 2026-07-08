@@ -1,0 +1,27 @@
+{
+  "name": "opencode-plugin-rate-limit-wait",
+  "version": "0.1.0",
+  "description": "OpenCode plugin: on HTTP 429 from an OpenAI-compatible provider with a `repeat_at` unix timestamp in the response body, wait until that time and automatically retry, showing a live countdown toast that disappears when the request resumes.",
+  "type": "module",
+  "main": "index.ts",
+  "files": [
+    "index.ts",
+    "README.md"
+  ],
+  "keywords": [
+    "opencode",
+    "opencode-plugin",
+    "rate-limit",
+    "429",
+    "retry"
+  ],
+  "scripts": {
+    "typecheck": "tsc --noEmit --strict --target ES2022 --module ESNext --moduleResolution bundler --skipLibCheck index.ts"
+  },
+  "dependencies": {
+    "@opencode-ai/plugin": "1.17.15"
+  },
+  "devDependencies": {
+    "typescript": "7.0.2"
+  }
+}
