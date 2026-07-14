@@ -1,0 +1,19 @@
+{
+    "message": "Rate Limit exceeded",
+    "limit_type": "model_per_user",
+    "limit_key": "Tolkunov:qwen3-coder-30B-a3b-instruct",
+    "limits": {
+        "requests_per_unit": 75,
+        "tokens_per_unit": 300000,
+        "spend_per_unit": 300000,
+        "max_parallel_requests": 12,
+        "window_size": 300
+    },
+    "reset_time": "1783592971",
+    "current": {
+        "requests": 26,
+        "tokens": 300548,
+        "spend": 185842,
+        "max_parallel_requests": 1
+    }
+}

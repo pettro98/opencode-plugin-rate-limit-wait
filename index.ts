@@ -1,67 +1,53 @@
-import type { Plugin } from "@opencode-ai/plugin"
+import type { Plugin, PluginOptions, PluginInput } from "@opencode-ai/plugin"
+import type { Event, EventSessionStatus } from "@opencode-ai/sdk"
+import { URL } from "node:url"
 
-/**
- * Shape of the JSON body returned by the provider on HTTP 429.
- * `repeat_at` is a unix timestamp (seconds) of when the request may be retried.
- */
-type RateLimitBody = {
-  repeat_at?: number
+import * as EventHooks from "./src/events"
+import { Logger } from "./src/logging"
+new Logger().info("Plugin is loading...")
+
+
+type RateLimitPluginConfig = {
+  [provider: string]: {
+    tick_ms: number
+    time_type: 'absolute' | 'relative'
+    time_property: string
+  }
 }
 
-type PluginConfig = {
-  /**
-   * Provider IDs to patch. Defaults to every provider already present in
-   * `config.provider`. Pass this if your provider only exists via env vars /
-   * models.dev and has no entry in opencode.json yet.
-   */
-  providers?: string[]
-  /** How often to refresh the countdown toast, in ms. Default 1000. */
-  tickMs?: number
+const DEFAULT: RateLimitPluginConfig = {
+  "@": {
+    tick_ms: 1000,
+    time_type: 'absolute',
+    time_property: 'reset_time'
+  }
 }
 
-const TICK_MS_DEFAULT = 1000
+export const RateLimitPlugin: Plugin = async ({ client, directory, worktree, serverUrl }, options?: PluginOptions) => {
+  const logger = new Logger("INIT")
+  logger.info(`Initializing pluigin: Directory=${directory}, Worktree=${worktree}, Server=${serverUrl}`)
+  const pluginCfg = { ...DEFAULT, ...(options as RateLimitPluginConfig) ?? {} }
 
-export const RateLimitWait: Plugin = async ({ client }, options) => {
-  const config = (options ?? {}) as PluginConfig
-  const tickMs = config.tickMs ?? TICK_MS_DEFAULT
+  const disposeLogger = new Logger("FINI")
 
-  // Note: retrying replays `init` as-is, so this assumes request bodies are
-  // reusable (e.g. a JSON string), not a one-shot ReadableStream.
-  const wrap = (base: typeof fetch): typeof fetch => {
-    return async (input, init) => {
-      for (;;) {
-        const response = await base(input, init)
-        if (response.status !== 429) return response
-
-        const repeatAt = await readRepeatAt(response)
-        if (repeatAt === undefined) return response
-
-        const aborted = await waitWithCountdown(client, repeatAt, tickMs, init?.signal ?? undefined)
-        if (aborted) return response
-
-        // repeat_at has passed: loop back around and retry the request.
+  return {
+    dispose: async () => {
+      disposeLogger.info("Shutting down plugin...")
+    },
+    event: async (input: { event: Event }) => {
+      switch (input.event.type) {
+        case "session.status": {
+          return EventHooks.session_status(input.event)
+        }
       }
     }
   }
-
-  return {
-    config: async (cfg) => {
-      cfg.provider ??= {}
-      const ids = config.providers ?? Object.keys(cfg.provider)
-      for (const id of ids) {
-        cfg.provider[id] ??= {}
-        const providerConfig = cfg.provider[id] as { options?: Record<string, any> }
-        providerConfig.options ??= {}
-        const existing = (providerConfig.options.fetch as typeof fetch | undefined) ?? fetch
-        providerConfig.options.fetch = wrap(existing)
-      }
-    },
-  }
 }
+
 
 async function readRepeatAt(response: Response): Promise<number | undefined> {
   try {
-    const body = (await response.clone().json()) as RateLimitBody
+    const body = await response.clone().json()
     const repeatAt = body?.repeat_at
     return typeof repeatAt === "number" && Number.isFinite(repeatAt) ? repeatAt : undefined
   } catch {
@@ -94,14 +80,14 @@ async function waitWithCountdown(
         variant: "warning",
         duration: Math.min(tickMs, remainingMs) + 250,
       },
-    }).catch(() => {})
+    }).catch(() => { })
 
     await sleep(Math.min(tickMs, remainingMs), signal)
   }
 
   await client.tui
     .showToast({ body: { title: "Rate limited", message: "Retrying now…", variant: "info", duration: 2000 } })
-    .catch(() => {})
+    .catch(() => { })
 
   return false
 }
@@ -127,4 +113,4 @@ function sleep(ms: number, signal?: AbortSignal): Promise<void> {
   })
 }
 
-export default RateLimitWait
+export default RateLimitPlugin

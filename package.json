@@ -1,12 +1,14 @@
 {
+  "$schema": "https://json.schemastore.org/package.json",
   "name": "opencode-plugin-rate-limit-wait",
   "version": "0.1.0",
   "description": "OpenCode plugin: on HTTP 429 from an OpenAI-compatible provider with a `repeat_at` unix timestamp in the response body, wait until that time and automatically retry, showing a live countdown toast that disappears when the request resumes.",
   "type": "module",
+  "license": "MIT",
   "main": "index.ts",
   "files": [
     "index.ts",
-    "README.md"
+    "src"
   ],
   "keywords": [
     "opencode",
@@ -22,6 +24,8 @@
     "@opencode-ai/plugin": "1.17.15"
   },
   "devDependencies": {
+    "@opencode-ai/plugin": "1.17.15",
+    "@types/node": "^22.0.0",
     "typescript": "7.0.2"
   }
 }
