@@ -1,4 +1,4 @@
-import type { EventSessionStatus } from "@opencode-ai/sdk"
+import type { EventSessionError, EventSessionStatus } from "@opencode-ai/sdk"
 
 
 import { Logger } from "./logging"
@@ -17,5 +17,39 @@ export async function session_status(event: EventSessionStatus) {
     else {
         logger.debug(`session.status.${type} <no message>`)
     }
-
 }
+
+export async function session_error(event: EventSessionError) {
+    const { sessionID } = event.properties
+
+    logger.debug(`session.error event for session ${sessionID}`)
+
+    if (event.properties.error === undefined) {
+        logger.warn(`session.error event with no error details`)
+        return
+    }
+    const {error: {name, data}} = event.properties
+    switch (name){
+        case "APIError":{
+            logger.debug(`session.error.APIError statusCode=${data.statusCode} message='${data.message}' response='${data.responseBody}'`)
+            break
+        }
+        case "MessageAbortedError":{
+            logger.debug(`session.error.MessageAbortedError message='${data.message}'`)
+            break
+        }
+        case "MessageOutputLengthError":{
+            logger.debug(`session.error.MessageOutputLengthError data=${JSON.stringify(data, null, 0)}`)
+            break
+        }
+        case "ProviderAuthError":{
+            logger.debug(`session.error.ProviderAuthError providerID=${data.providerID} message='${data.message}'`)
+            break
+        }
+        case "UnknownError":{
+            logger.debug(`session.error.UnknownError message='${data.message}'`)
+            break
+        }
+    }
+}
+
